@@ -1,0 +1,10 @@
+{
+  "name": "Bibliothek Fernbedienung",
+  "short_name": "Bibliothek",
+  "lang": "de",
+  "start_url": "/",
+  "display": "fullscreen",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [{ "src": "icon.png", "sizes": "256x256", "type": "image/png" }]
+}

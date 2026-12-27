@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bibliothek" />
+  <title>Bibliothek</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body data-seite="uhr">
+  <main class="seite uhr" id="uhr" role="button" tabindex="0" aria-label="Menü öffnen">
+    <div class="uhr-innen" id="uhr-innen">
+      <time id="zeit"></time>
+      <div id="datum"></div>
+    </div>
+  </main>
+
+  <main class="seite menue" id="menue">
+    <button class="gross" data-gehe="musik"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Musik</button>
+    <button class="gross" data-gehe="playlists"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Playlists</button>
+    <button class="gross" data-gehe="spiele"><svg viewBox="0 0 24 24"><path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/><rect width="20" height="12" x="2" y="6" rx="2"/></svg>Spiele</button>
+  </main>
+
+  <main class="seite musik" id="musik">
+    <button class="zurueck" data-gehe="menue" aria-label="Zurück zum Menü"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    <div class="cover" id="cover"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><img id="cover-bild" alt="" hidden /></div>
+    <div class="steuerung">
+      <div class="titel" id="titel"></div>
+      <div class="kuenstler" id="kuenstler"></div>
+      <div class="balken" aria-hidden="true"><i id="balken"></i></div>
+      <div class="tasten">
+        <button data-befehl="zurueck" aria-label="Voriger Song"><svg class="voll" viewBox="0 0 24 24"><path d="M19 20 9 12l10-8z"/><path d="M5 19V5"/></svg></button>
+        <button class="pause" data-befehl="pause" id="pause" aria-label="Abspielen">
+          <svg class="voll i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg>
+        </button>
+        <button data-befehl="weiter" aria-label="Nächster Song"><svg class="voll" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/></svg></button>
+      </div>
+    </div>
+  </main>
+
+  <main class="seite liste" id="liste">
+    <header>
+      <button class="zurueck" data-gehe="menue" aria-label="Zurück zum Menü"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+      <h1 id="liste-titel"></h1>
+    </header>
+    <div class="kacheln" id="kacheln"></div>
+  </main>
+
+  <main class="seite koppeln" id="koppeln">
+    <h1>Mit dem PC verbinden</h1>
+    <p>Klick in der Bibliothek am PC links auf „Handy“ und tippe die Zahl hier ein.</p>
+    <input id="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" aria-label="Code vom PC" />
+    <p class="fehler" id="code-fehler" role="alert"></p>
+  </main>
+
+  <div class="hinweis" id="hinweis" role="status"></div>
+  <script src="nosleep.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

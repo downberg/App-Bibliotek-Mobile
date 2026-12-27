@@ -1,0 +1,5 @@
+.fern-pair { display: flex; gap: 22px; align-items: center; }
+.fern-qr { flex: 0 0 210px; background: #fff; border-radius: 12px; overflow: hidden; }
+.fern-qr svg { display: block; width: 100%; height: auto; }
+.fern-code { font-size: 38px; font-weight: 700; letter-spacing: 3px; font-variant-numeric: tabular-nums; margin: 8px 0; }
+.fern-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
