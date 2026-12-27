@@ -1,7 +1,7 @@
 // Prüft Fernbedienung und Handy-App gegen die echte PC-App (ohne Electron, Fenster = Chromium).
 //   node test/test.js <resources/app mit eingebauter Fernbedienung> [Ordner für Bildschirmfotos]
 'use strict';
-/* global Player */
+/* global Player, M */
 const assert = require('assert');
 const { execFileSync } = require('child_process');
 const crypto = require('crypto');
@@ -32,7 +32,7 @@ function seed() {
     ff('-f', 'lavfi', '-i', `gradients=size=600x600:c0=${['#23395b', '#7a2e3a', '#2f5d50'][i]}:c1=${['#e0a458', '#f2d0a4', '#0f1115'][i]}:duration=1:seed=${i + 1}`, '-frames:v', '1', path.join(dataDir, 'mcovers', cover));
     return { id: crypto.randomUUID(), title, artist, album: '', genre: '', path: file, file, ext: 'mp3', duration: 60, cover, addedAt: Date.now(), fav: i === 0 };
   });
-  fs.writeFileSync(path.join(dataDir, 'media.json'), JSON.stringify({ version: 1, tracks, organizeV1: true, autoCoverV1: true, playlists: [{ id: crypto.randomUUID(), name: 'Zum Fahren', trackIds: tracks.map((t) => t.id) }] }));
+  fs.writeFileSync(path.join(dataDir, 'media.json'), JSON.stringify({ version: 1, tracks, organizeV1: true, autoCoverV1: true, playlists: [{ id: crypto.randomUUID(), name: 'Zum Fahren', trackIds: tracks.map((t) => t.id) }, { id: crypto.randomUUID(), name: 'Leer', trackIds: [] }] }));
   const folder = path.join(tmp, 'spiel');
   fs.mkdirSync(folder);
   fs.writeFileSync(path.join(folder, 'spiel.exe'), 'x');
@@ -104,7 +104,36 @@ function seed() {
   await shot(h, 'playlists');
   const k = await h.locator('.kachel').first().boundingBox();
   assert.ok(k.height > k.width, 'Kacheln sind zusammengedrückt');
+  assert.equal(await h.locator('.kachel').count(), 2 + await pc.evaluate(() => M.data.playlists.length));
+
+  // Große Liste: alle Songs da, aber nur wenige Zeilen im Dokument
+  const alle = await pc.evaluate(() => M.data.tracks.length);
+  assert.ok(alle > 1000);
+  await h.tap('.kachel:has-text("Alle Songs")');
+  await h.waitForSelector('.song');
+  await h.evaluate(() => { const b = document.getElementById('songliste'); b.scrollTop = b.scrollHeight; });
+  await h.waitForSelector(`.song[data-i="${alle - 1}"]`);
+  assert.ok(await h.locator('.song').count() < 40);
+  await h.tap('#songs .zurueck');
+
+  // Playlist öffnen spielt noch nichts, erst der Song
+  await h.tap('.kachel:has-text("Leer")');
+  await h.waitForSelector('#songs .leer:has-text("noch keine Songs")');
+  await h.tap('#songs .zurueck');
   await h.tap('.kachel:has-text("Zum Fahren")');
+  await h.waitForSelector('.song');
+  assert.equal(await h.locator('.song').count(), 3);
+  assert.equal((await jetzt()).laeuft, false);
+  await h.clock.runFor(200);
+  await h.waitForSelector('.song img');
+  await shot(h, 'songs');
+  await h.tap('.song[data-i="1"]');
+  await sagt('Ein ziemlich langer Songtitel mit Zusatz (Radio Edit)');
+  await h.tap('#musik-zurueck');
+  await h.waitForSelector('.song.laeuft[data-i="1"]');
+  await h.waitForTimeout(300);
+  await shot(h, 'songs-laeuft');
+  await h.tap('#mischen');
   await h.waitForSelector('#cover-bild:not([hidden])');
   await pc.waitForFunction(() => !Player.audio.paused && Player.audio.currentTime > 0);
   await h.clock.runFor(1100);
@@ -127,7 +156,8 @@ function seed() {
   await h.setViewportSize({ width: 844, height: 390 });
   await h.waitForTimeout(300);
   await shot(h, 'musik-quer');
-  await h.tap('#musik .zurueck');
+  // Zurück: Musik, Songs, Playlists, Menü
+  for (const x of ['musik', 'songs', 'liste']) await h.tap(`#${x} .zurueck`);
   await h.waitForTimeout(300);
   await shot(h, 'menue-quer');
 

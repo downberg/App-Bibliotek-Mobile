@@ -5,7 +5,7 @@ Das Handy als einfache Fernbedienung für die Bibliothek am PC, ähnlich wie ein
 - **Uhr:** dunkler Ruhebildschirm mit Uhrzeit und Datum. Antippen öffnet das Menü.
 - **Menü:** drei große Knöpfe für Musik, Playlists und Spiele.
 - **Musik:** Cover, Titel, Zurück, Pause und Weiter.
-- **Playlists:** antippen spielt die Playlist gemischt ab.
+- **Playlists:** zeigt alle Playlists. Antippen öffnet die Songs, ein Tipp auf einen Song startet ihn, „Mischen“ spielt alles gemischt.
 - **Spiele:** zweimal tippen startet das Spiel am PC.
 - Nach einer Minute ohne Berührung kommt die Uhr zurück.
 

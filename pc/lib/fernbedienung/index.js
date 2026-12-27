@@ -88,6 +88,7 @@ const inPage = {
   weiter: () => { Player.step(1); },
   zurueck: () => { Player.step(-1); },
   playlists: () => {
+    if (!M.loaded) throw new Error('Die Musik wird am PC noch geladen.');
     const cover = (ids) => (ids.map(tById).find((t) => t && t.cover) || {}).id || null;
     const fav = M.data.tracks.filter((t) => t.fav).map((t) => t.id);
     const all = M.data.tracks.map((t) => t.id);
@@ -95,13 +96,20 @@ const inPage = {
       { id: 'alle', name: 'Alle Songs', ids: all },
       { id: 'fav', name: 'Lieblingssongs', ids: fav },
       ...M.data.playlists.map((p) => ({ id: p.id, name: p.name, ids: p.trackIds.filter(tById) })),
-    ].filter((p) => p.ids.length).map((p) => ({ id: p.id, name: p.name, anzahl: p.ids.length, bild: cover(p.ids) }));
+    ].map((p) => ({ id: p.id, name: p.name, anzahl: p.ids.length, bild: cover(p.ids) }));
   },
-  playlist: (id) => {
+  // Songs einer Playlist in der Reihenfolge der App. Mit „los“ zusätzlich abspielen:
+  // { song } ab diesem Song, sonst gemischt.
+  songs: ({ id, los, song }) => {
     const pl = M.data.playlists.find((p) => p.id === id);
-    const ids = id === 'alle' ? M.data.tracks.map((t) => t.id) : id === 'fav' ? M.data.tracks.filter((t) => t.fav).map((t) => t.id) : pl ? pl.trackIds : [];
-    if (!ids.some(tById)) return false;
-    Player.playList(ids, 0, { shuffle: true });
+    const alle = M.data.tracks;
+    const nachId = new Map(alle.map((t) => [t.id, t]));
+    const list = id === 'alle' ? alle : id === 'fav' ? alle.filter((t) => t.fav) : pl ? pl.trackIds.map((x) => nachId.get(x)).filter(Boolean) : null;
+    if (!list) return null;
+    if (!los) return list.map((t) => ({ id: t.id, name: t.title, kuenstler: t.artist, dauer: t.duration || 0, cover: !!t.cover }));
+    const start = song ? list.findIndex((t) => t.id === song) : 0;
+    if (!list.length || start < 0) return null;
+    Player.playList(list.map((t) => t.id), start, song ? {} : { shuffle: true });
     return true;
   },
   spiele: () => state.games.filter((g) => isGame(g) && g.installed)
@@ -184,14 +192,20 @@ async function handle(req, res) {
     if (p === '/api/stand') return send(res, 200, await page(inPage.stand));
     if (p === '/api/playlists') return send(res, 200, await page(inPage.playlists));
     if (p === '/api/spiele') return send(res, 200, await page(inPage.spiele));
+    const l = p.match(/^\/api\/songs\/([\w-]{1,80})$/);
+    if (l) {
+      const songs = await page(inPage.songs, { id: l[1] });
+      return songs ? send(res, 200, songs) : send(res, 404, { fehler: 'Diese Playlist gibt es nicht mehr.' });
+    }
     const m = p.match(/^\/api\/bild\/(song|spiel)\/([\w-]{1,80})$/);
     if (m) return image(res, m[1], m[2]);
   }
   if (req.method === 'POST' && p === '/api/befehl') {
-    const { befehl, id } = await body(req);
+    const { befehl, id, song } = await body(req);
     if (['pause', 'weiter', 'zurueck'].includes(befehl)) await page(inPage[befehl]);
     else if (['playlist', 'spiel'].includes(befehl) && typeof id === 'string') {
-      if (!(await page(inPage[befehl], id))) return send(res, 404, { fehler: 'Nicht gefunden.' });
+      const ok = befehl === 'spiel' ? await page(inPage.spiel, id) : await page(inPage.songs, { id, los: true, song: typeof song === 'string' ? song : null });
+      if (!ok) return send(res, 404, { fehler: 'Nicht gefunden.' });
     } else return send(res, 400, { fehler: 'Unbekannter Befehl.' });
     return send(res, 200, await page(inPage.stand));
   }

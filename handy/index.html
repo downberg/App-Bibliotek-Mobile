@@ -29,7 +29,7 @@
   </main>
 
   <main class="seite musik" id="musik">
-    <button class="zurueck" data-gehe="menue" aria-label="Zurück zum Menü"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    <button class="zurueck" id="musik-zurueck" data-gehe="menue" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
     <div class="cover" id="cover"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><img id="cover-bild" alt="" hidden /></div>
     <div class="steuerung">
       <div class="titel" id="titel"></div>
@@ -52,6 +52,15 @@
       <h1 id="liste-titel"></h1>
     </header>
     <div class="kacheln" id="kacheln"></div>
+  </main>
+
+  <main class="seite liste" id="songs">
+    <header>
+      <button class="zurueck" data-gehe="playlists" aria-label="Zurück zu den Playlists"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+      <h1 id="songs-titel"></h1>
+      <button class="mischen" id="mischen" hidden><svg viewBox="0 0 24 24"><path d="m18 14 4 4-4 4M18 2l4 4-4 4M2 18h1.97a4 4 0 0 0 3.3-1.7l5.46-8.6a4 4 0 0 1 3.3-1.7H22M2 6h1.97a4 4 0 0 1 3.6 2.2M22 18h-6.04a4 4 0 0 1-3.3-1.8l-.36-.45"/></svg>Mischen</button>
+    </header>
+    <div class="songliste" id="songliste"><div id="songs-innen"></div></div>
   </main>
 
   <main class="seite koppeln" id="koppeln">

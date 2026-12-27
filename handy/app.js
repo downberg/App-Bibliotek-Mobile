@@ -74,7 +74,9 @@ function zeige(ziel) {
   document.body.dataset.seite = ziel === 'playlists' || ziel === 'spiele' ? 'liste' : ziel;
   wach();
   if (ziel === 'uhr') uhr();
+  if (ziel === 'uhr' || ziel === 'menue') $('musik-zurueck').dataset.gehe = 'menue';
   if (ziel === 'musik') abgleich();
+  if (ziel === 'songs') { $('songliste').scrollTop = songsOben; maleSongs(); abgleich(); }
   if (ziel === 'playlists' || ziel === 'spiele') liste(ziel);
   if (ziel === 'koppeln') $('code').focus();
 }
@@ -113,9 +115,11 @@ $('uhr').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key ===
 
 // ---------- Musik ----------
 let coverId = null;
+let laeuftId = null;
 let standNr = 0; // ältere Antworten nicht über neuere schreiben
 function maleStand(s) {
   const t = s.titel;
+  if (laeuftId !== (t && t.id)) { laeuftId = t && t.id; markiere(); }
   $('titel').textContent = t ? t.name : 'Es läuft nichts';
   $('kuenstler').textContent = t ? t.kuenstler : 'Tippe auf Play';
   $('musik').classList.toggle('spielt', s.spielt);
@@ -133,7 +137,7 @@ function maleStand(s) {
   });
 }
 async function abgleich() {
-  if (seite !== 'musik' || document.hidden) return;
+  if ((seite !== 'musik' && seite !== 'songs') || document.hidden) return;
   const nr = ++standNr;
   try {
     const s = await api('/api/stand');
@@ -141,9 +145,9 @@ async function abgleich() {
   } catch (e) { if (seite === 'musik') hinweis(e.message); }
 }
 setInterval(abgleich, 1000);
-async function befehl(name, id) {
+async function befehl(name, id, song) {
   const nr = ++standNr;
-  const s = await api('/api/befehl', { befehl: name, id });
+  const s = await api('/api/befehl', { befehl: name, id, song });
   if (nr === standNr) maleStand(s);
 }
 for (const b of document.querySelectorAll('[data-befehl]')) {
@@ -151,6 +155,7 @@ for (const b of document.querySelectorAll('[data-befehl]')) {
 }
 
 // ---------- Playlists und Spiele ----------
+const anzahlText = (n) => (n === 1 ? '1 Song' : `${n.toLocaleString('de-DE')} Songs`);
 let frage = null; // Kachel, die auf den zweiten Tipp wartet
 function kachel(x, art) {
   const b = document.createElement('button');
@@ -163,7 +168,7 @@ function kachel(x, art) {
   b2.textContent = x.name;
   const b3 = document.createElement('div');
   b3.className = 'info';
-  b3.textContent = art === 'spiel' ? '' : `${x.anzahl} Songs`;
+  b3.textContent = art === 'spiel' ? '' : anzahlText(x.anzahl);
   b.append(b1, b2, b3);
   if (x.bild) bild(art, x.bild).then((u) => { if (u) { const i = new Image(); i.alt = ''; i.src = u; b1.replaceChildren(i); } });
   return b;
@@ -188,7 +193,7 @@ async function liste(ziel) {
     const b = kachel(x, ziel === 'spiele' ? 'spiel' : 'song');
     b.addEventListener('click', async () => {
       try {
-        if (ziel === 'playlists') { await befehl('playlist', x.id); return zeige('musik'); }
+        if (ziel === 'playlists') return oeffnePlaylist(x);
         // Spiele erst beim zweiten Tipp starten, damit nichts aus Versehen aufgeht
         if (frage !== b) { frageWeg(); frage = b; b.classList.add('frage'); b.querySelector('.info').textContent = 'Nochmal tippen'; return; }
         frageWeg();
@@ -199,6 +204,95 @@ async function liste(ziel) {
     return b;
   }));
 }
+
+// ---------- Songs einer Playlist ----------
+// Listen können tausende Songs haben, darum gibt es nur für den sichtbaren Teil echte Zeilen
+const ZEILE = 76; // wie .song in app.css
+let playlist = null;
+let songs = [];
+let songsOben = 0;
+let bilderTimer;
+const zeilen = new Map(); // Position -> Zeile
+const dauerText = (s) => (s ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '');
+
+function leereSongs(text) {
+  zeilen.clear();
+  const innen = $('songs-innen');
+  innen.style.height = '';
+  innen.replaceChildren();
+  if (text) { const d = document.createElement('div'); d.className = 'leer'; d.textContent = text; innen.append(d); }
+}
+async function oeffnePlaylist(x) {
+  playlist = x;
+  songs = [];
+  songsOben = 0;
+  $('songs-titel').textContent = x.name;
+  $('mischen').hidden = true;
+  leereSongs('Wird geladen …');
+  zeige('songs');
+  let neu;
+  try { neu = await api('/api/songs/' + x.id); } catch (e) { if (playlist === x) leereSongs(e.message); return; }
+  if (playlist !== x) return;
+  songs = neu;
+  leereSongs(songs.length ? '' : 'In dieser Playlist sind noch keine Songs.');
+  if (!songs.length) return;
+  $('mischen').hidden = false;
+  $('songs-innen').style.height = songs.length * ZEILE + 28 + 'px';
+  maleSongs();
+}
+function songZeile(i) {
+  const s = songs[i];
+  const b = document.createElement('button');
+  b.className = 'song';
+  b.dataset.i = i;
+  b.style.top = i * ZEILE + 'px';
+  b.classList.toggle('laeuft', s.id === laeuftId);
+  const teil = (klasse, text, ziel = b) => { const d = document.createElement('div'); d.className = klasse; d.textContent = text; ziel.append(d); return d; };
+  teil('klein', s.name.trim().charAt(0).toUpperCase());
+  const text = teil('text', '');
+  teil('name', s.name, text);
+  teil('wer', s.kuenstler, text);
+  teil('dauer', dauerText(s.dauer));
+  return b;
+}
+function maleSongs() {
+  if (seite !== 'songs' || !songs.length) return;
+  const box = $('songliste');
+  const von = Math.max(0, Math.floor(box.scrollTop / ZEILE) - 6);
+  const bis = Math.min(songs.length, Math.ceil((box.scrollTop + box.clientHeight) / ZEILE) + 6);
+  for (const [i, z] of zeilen) if (i < von || i >= bis) { z.remove(); zeilen.delete(i); }
+  for (let i = von; i < bis; i++) {
+    if (zeilen.has(i)) continue;
+    const z = songZeile(i);
+    zeilen.set(i, z);
+    $('songs-innen').append(z);
+  }
+  // Cover erst holen, wenn das Scrollen kurz ruht
+  clearTimeout(bilderTimer);
+  bilderTimer = setTimeout(() => {
+    for (const [i, z] of zeilen) {
+      if (!songs[i].cover || z.dataset.bild) continue;
+      z.dataset.bild = '1';
+      bild('song', songs[i].id).then((u) => { if (u && z.isConnected) { const im = new Image(); im.alt = ''; im.src = u; z.firstChild.replaceChildren(im); } });
+    }
+  }, 120);
+}
+function markiere() {
+  for (const [i, z] of zeilen) z.classList.toggle('laeuft', songs[i].id === laeuftId);
+}
+$('songliste').addEventListener('scroll', () => { if (seite === 'songs') { songsOben = $('songliste').scrollTop; maleSongs(); } }, { passive: true });
+window.addEventListener('resize', maleSongs);
+async function spiele(song) {
+  const x = playlist;
+  try {
+    await befehl('playlist', x.id, song);
+    if (seite !== 'songs' || playlist !== x) return;
+    $('musik-zurueck').dataset.gehe = 'songs'; // „Zurück“ führt wieder in die Liste
+    zeige('musik');
+  } catch (e) { hinweis(e.message); }
+}
+$('songs-innen').addEventListener('click', (e) => { const z = e.target.closest('.song'); if (z) spiele(songs[z.dataset.i].id); });
+$('mischen').addEventListener('click', () => spiele());
 
 // ---------- Koppeln ----------
 async function koppeln(daten) {
