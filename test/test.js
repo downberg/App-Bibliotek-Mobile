@@ -126,6 +126,7 @@ function seed() {
   assert.equal((await jetzt()).laeuft, false);
   await h.clock.runFor(200);
   await h.waitForSelector('.song img');
+  await h.waitForTimeout(300);
   await shot(h, 'songs');
   await h.tap('.song[data-i="1"]');
   await sagt('Ein ziemlich langer Songtitel mit Zusatz (Radio Edit)');
